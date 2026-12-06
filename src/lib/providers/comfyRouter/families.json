@@ -54,21 +54,6 @@
    },
    "models": [
     {
-     "id": "meshy/meshy-5",
-     "name": "Meshy 5",
-     "description": "Generates an untextured 3D mesh (preview stage) from a text prompt with Meshy's version 5 model.",
-     "capabilities": [
-      "text-to-3d"
-     ],
-     "paramOverrides": {
-      "geometry_resolution": {
-       "enum": [
-        "standard"
-       ]
-      }
-     }
-    },
-    {
      "id": "meshy/meshy-6",
      "name": "Meshy 6",
      "description": "Generates an untextured 3D mesh (preview stage) from a text prompt with Meshy's version 6 model.",
@@ -84,22 +69,6 @@
      }
     },
     {
-     "id": "meshy/meshy-7",
-     "name": "Meshy 7",
-     "description": "Generates an untextured 3D mesh (preview stage) from a text prompt with Meshy's version 7 model, with an optional 2k geometry pass.",
-     "capabilities": [
-      "text-to-3d"
-     ],
-     "paramOverrides": {
-      "geometry_resolution": {
-       "enum": [
-        "standard",
-        "2k"
-       ]
-      }
-     }
-    },
-    {
      "id": "meshy/meshy-7.1",
      "name": "Meshy 7.1",
      "description": "Generates an untextured 3D mesh (preview stage) from a text prompt with Meshy's version 7.1 model, with optional 2k or 4k geometry passes.",
@@ -108,7 +77,7 @@
      ]
     }
    ],
-   "notes": "Request schema is a oneOf discriminated on `mode`; the binding always sends the PREVIEW branch (params come from that branch: art_style, geometry_resolution, pose_mode, should_remesh, symmetry_mode, target_polycount, topology). The REFINE branch (texturing) needs `preview_task_id` from a finished preview task, which the app cannot chain, so output is an untextured mesh. Prompt max 600 chars. geometry_resolution 2k needs meshy-7/7.1, 4k needs meshy-7.1 (overrides narrow the enum). Model is taken from the path; ai_model is not sent."
+   "notes": "Request schema is a oneOf discriminated on `mode`; the binding always sends the PREVIEW branch (params come from that branch: art_style, geometry_resolution, pose_mode, should_remesh, symmetry_mode, target_polycount, topology). The REFINE branch (texturing) needs `preview_task_id` from a finished preview task, which the app cannot chain, so output is an untextured mesh. Prompt max 600 chars. geometry_resolution 2k and 4k need meshy-7.1 (meshy-6 narrows the enum to standard). Model is taken from the path; ai_model is not sent."
   },
   {
    "family": "lumaRay",
@@ -7840,6 +7809,8 @@
   "ideogram/p-image-ideogram": "Comfy Router refuses POST /v2/models/ideogram/p-image-ideogram with 403 not_enabled: the upstream route is multipart/form-data only and Router dispatches application/json. Schema is published ahead of enablement.",
   "kling/videos-video-extend": "Requires video_id, the id of a video Kling generated on the shared provider account; the app holds only media, never Kling task/video ids, and no video upload field exists.",
   "meshy/animations": "Requires rig_task_id of a completed Meshy rigging task and a numeric action_id; the app cannot pass task ids between nodes.",
+  "meshy/meshy-5": "Retired Meshy model. Use Meshy 7.1 instead.",
+  "meshy/meshy-7": "Scheduled for retirement. Use Meshy 7.1 instead.",
   "meshy/remesh": "Needs a 3D model file as input (model_url or input_task_id); the app has no 3D input handle.",
   "meshy/rigging": "Needs a humanoid GLB model as input (model_url or input_task_id); the app has no 3D input handle.",
   "openai/gpt-4.1": "text model; out of scope",
