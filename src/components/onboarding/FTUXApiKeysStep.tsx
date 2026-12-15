@@ -30,7 +30,7 @@ const providers: ProviderInfo[] = [
   { id: "kie", name: "Kie.ai", apiKeyUrl: "https://kie.ai/api-key" },
   { id: "wavespeed", name: "WaveSpeed", apiKeyUrl: "https://wavespeed.ai/accesskey" },
   { id: "comfy", name: "ComfyUI", apiKeyUrl: "https://platform.comfy.org/profile/api-keys?onboarding=router" },
-  { id: "atlas", name: "Atlas Cloud", apiKeyUrl: "https://www.atlascloud.ai/console/api-keys" },
+  { id: "atlas", name: "Atlas Cloud", apiKeyUrl: "https://www.atlascloud.ai/console/api-keys?utm_source=github&utm_medium=link&utm_campaign=node-banana" },
 ];
 
 /**

@@ -24,7 +24,7 @@ export function getModelPageUrl(
     case "openai":
       return `https://platform.openai.com/docs/guides/images`;
     case "atlas":
-      return `https://www.atlascloud.ai/models`;
+      return `https://www.atlascloud.ai/models?utm_source=github&utm_medium=link&utm_campaign=node-banana`;
     case "comfy":
       return "https://docs.comfy.org/development/comfy-router/models";
     default:
