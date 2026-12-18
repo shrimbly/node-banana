@@ -7,6 +7,7 @@
 
 import { GenerationInput, GenerationOutput } from "@/lib/providers/types";
 import { fetchWithRetry } from "@/lib/providers/retry";
+import { getModelSchema } from "@/lib/providers/schema";
 import { validateMediaUrl } from "@/utils/urlValidation";
 
 type WaveSpeedStatus = "created" | "pending" | "processing" | "completed" | "failed";
@@ -67,6 +68,26 @@ interface WaveSpeedPredictionResponse {
 }
 
 /**
+ * Which of a model's connectable inputs its schema types as a list, by name.
+ * Empty when the schema cannot be read, so the caller falls back to its
+ * name-based rule.
+ */
+async function getWaveSpeedArrayInputs(modelId: string, apiKey: string): Promise<Map<string, boolean>> {
+  const arrayInputs = new Map<string, boolean>();
+  try {
+    const schema = await getModelSchema("wavespeed", modelId, { wavespeed: apiKey });
+    if (schema.ok) {
+      for (const modelInput of schema.inputs) {
+        arrayInputs.set(modelInput.name, modelInput.isArray === true);
+      }
+    }
+  } catch {
+    // No schema: the name-based rule applies.
+  }
+  return arrayInputs;
+}
+
+/**
  * Generate image/video using WaveSpeed API
  * Uses async task submission + polling
  */
@@ -102,12 +123,16 @@ export async function generateWithWaveSpeed(
   // Apply dynamic inputs (schema-mapped connections)
   // These have the correct parameter names from the schema (e.g., "images" for edit models)
   if (hasDynamicInputs) {
+    const arrayInputs = await getWaveSpeedArrayInputs(modelId, apiKey);
     for (const [key, value] of Object.entries(input.dynamicInputs!)) {
       if (value !== null && value !== undefined && value !== '') {
-        // If the key is "images" and value is not an array, wrap it
-        if (key === "images" && !Array.isArray(value)) {
+        // The model's schema says which inputs are lists (reference_images,
+        // images, ...). An input it does not name follows the old rule: only
+        // "images" is a list.
+        const expectsArray = arrayInputs.get(key) ?? key === "images";
+        if (expectsArray && !Array.isArray(value)) {
           payload[key] = [value];
-        } else if (key !== "images" && Array.isArray(value)) {
+        } else if (!expectsArray && Array.isArray(value)) {
           // Unwrap array to single value for non-array params
           payload[key] = value[0];
         } else {
