@@ -4,6 +4,14 @@ All notable changes to Node Banana will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.3.1] - 2026-12-20
+
+A fix for WaveSpeed models that take a list of reference images.
+
+### Fixed
+
+- WaveSpeed: a model whose image, video or audio input is a list under a name other than `images`, such as Wan 3.0 Reference-to-Video's `reference_images`, gets every connected item as a list. Before, the request carried only the first, as plain text, and the provider refused it ("must be an array, got string").
+
 ## [2.3.0] - 2026-10-24
 
 Text layers and clip speed come to Edit Video: words in a font of your choice

@@ -1,6 +1,6 @@
 {
   "name": "node-banana",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "main": "electron/main.cjs",
   "scripts": {
