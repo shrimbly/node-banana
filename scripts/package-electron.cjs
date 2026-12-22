@@ -9,6 +9,14 @@
 // picks one). Notarisation reads the App Store Connect key from APPLE_API_KEY,
 // APPLE_API_KEY_ID and APPLE_API_ISSUER (or APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD
 // and APPLE_TEAM_ID). Publishing needs GH_TOKEN. Windows builds are not signed.
+// Before electron-builder loads. Signing asks of every file in the bundle
+// whether it is a binary, and opens them all at once (@electron/osx-sign's
+// walk, through isbinaryfile, which keeps the fs.open it finds at load). The
+// bundled runtime has more files than a GitHub Mac runner lets one process
+// hold open, so every release run stopped there with EMFILE, whatever
+// `ulimit -n` said. graceful-fs makes an open that meets the limit wait for a
+// close instead of failing.
+require('graceful-fs').gracefulify(require('node:fs'));
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -165,7 +173,12 @@ async function main() {
     console.log(`Release artifacts: ${output}`);
   } finally { await fs.rm(work, { recursive: true, force: true }); }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+// The 2.0.0 to 2.3.1 release runs printed the signing error and still exited
+// 0, leaving the workflow's own check to find the half-signed app. Whatever
+// path ends the process, it reports success only when main() got to its end.
+let finished = false;
+process.on('exit', () => { if (!finished && !process.exitCode) process.exitCode = 1; });
+main().then(() => { finished = true; }, error => { console.error(error); process.exitCode = 1; });
 
 /**
  * Next writes aliases for some externalised packages (the agent SDK's ESM

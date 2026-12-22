@@ -123,8 +123,10 @@ jobs:
           # An empty password cannot open our .p12: electron-builder would log the failed
           # import and carry on, and the verify step below would be the first to say so.
           if [ -z "$CSC_KEY_PASSWORD" ]; then echo "::error::MAC_CERTIFICATE_PASSWORD is empty: set it to the .p12's password"; exit 1; fi
-          # Signing walks every file of the bundled runtime; the runner's default
-          # limit of 256 open files ran out part-way (EMFILE) on the 2.0.0 run.
+          # Signing opens every file of the bundled runtime at once. The packaging
+          # script makes those opens wait their turn (graceful-fs), which is what
+          # fixed the EMFILE of the 2.0.0 to 2.3.1 runs; a high limit only keeps
+          # the waiting short.
           ulimit -n 65536 || ulimit -n 10240
           echo "open files limit: $(ulimit -n)"
           if [ "$PUBLISH" = "true" ]; then
