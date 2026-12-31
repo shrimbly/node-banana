@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { useReactFlow } from "@xyflow/react";
+import { useReactFlow, useStoreApi } from "@xyflow/react";
 import type { CanvasNavigationSettings } from "@/types/canvas";
 import { setCanvasWheelPanningClass } from "@/utils/canvasPerformance";
 
@@ -23,6 +23,25 @@ interface ViewportState {
   x: number;
   y: number;
   zoom: number;
+}
+
+/** One wheel notch, the same step as React Flow's zoomIn and zoomOut. */
+export const WHEEL_ZOOM_STEP = 1.2;
+
+/** The viewport after zooming by `factor` with the canvas point under `pointer` held still. */
+export function zoomViewportAt(
+  { x, y, zoom }: ViewportState,
+  pointer: { x: number; y: number },
+  factor: number,
+  minZoom: number,
+  maxZoom: number
+): ViewportState {
+  const next = Math.min(maxZoom, Math.max(minZoom, zoom * factor));
+  return {
+    x: pointer.x - ((pointer.x - x) / zoom) * next,
+    y: pointer.y - ((pointer.y - y) / zoom) * next,
+    zoom: next,
+  };
 }
 
 interface ViewportPanBatcherOptions {
@@ -163,7 +182,8 @@ export function useWheelPanZoom(
   settings: CanvasNavigationSettings,
   enabled = true
 ): void {
-  const { getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
+  const { getViewport, setViewport } = useReactFlow();
+  const store = useStoreApi();
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -172,6 +192,22 @@ export function useWheelPanZoom(
     const panActivity = createPanActivityTracker({
       setActive: (active) => setCanvasWheelPanningClass(active, wrapper),
     });
+
+    // Zoom toward the pointer: the canvas point under it stays where it is.
+    const zoomAtPointer = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      const rect = wrapper.getBoundingClientRect();
+      const { minZoom, maxZoom } = store.getState();
+      setViewport(
+        zoomViewportAt(
+          getViewport(),
+          { x: event.clientX - rect.left, y: event.clientY - rect.top },
+          event.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP,
+          minZoom,
+          maxZoom
+        )
+      );
+    };
 
     const handleWheel = (event: WheelEvent) => {
       // Let inner scroll areas (nowheel/textarea) keep their own scrolling.
@@ -187,8 +223,7 @@ export function useWheelPanZoom(
       // Pinch gesture (ctrl + trackpad) always zooms.
       if (event.ctrlKey && !event.altKey) {
         event.preventDefault();
-        if (event.deltaY < 0) zoomIn();
-        else zoomOut();
+        zoomAtPointer(event);
         return;
       }
 
@@ -196,13 +231,11 @@ export function useWheelPanZoom(
         if (isMouseWheel(event)) {
           if (shouldZoom) {
             event.preventDefault();
-            if (event.deltaY < 0) zoomIn();
-            else zoomOut();
+            zoomAtPointer(event);
           }
         } else if (shouldZoom) {
           event.preventDefault();
-          if (event.deltaY < 0) zoomIn();
-          else zoomOut();
+          zoomAtPointer(event);
         } else {
           // Trackpad pan (also blocks horizontal swipe navigation).
           event.preventDefault();
@@ -215,8 +248,7 @@ export function useWheelPanZoom(
       // Non-macOS: scroll zooms only when settings ask for it.
       if (shouldZoom) {
         event.preventDefault();
-        if (event.deltaY < 0) zoomIn();
-        else zoomOut();
+        zoomAtPointer(event);
       }
     };
 
@@ -226,5 +258,5 @@ export function useWheelPanZoom(
       panBatcher.dispose();
       panActivity.dispose();
     };
-  }, [wrapperRef, enabled, settings, getViewport, setViewport, zoomIn, zoomOut]);
+  }, [wrapperRef, enabled, settings, getViewport, setViewport, store]);
 }
